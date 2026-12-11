@@ -1,4 +1,4 @@
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 
 # --- builder ---------------------------------------------------------------
 # Fetch + verify + extract s6-overlay in a throwaway stage so curl / xz
