@@ -8,7 +8,7 @@ Monorepo of public Docker images published to `ghcr.io/cedricfarinazzo/<image>`.
 
 ## Layout
 
-- `py-ta-lib/` — first image. Python + TA-Lib **C library only** (no Python binding, no build toolchain in the runtime image). Multi-stage Dockerfile: builder compiles TA-Lib from a sha256-verified upstream tarball, runtime copies the resulting `libta_lib.*`, headers, `ta-lib.pc`, and `ta-lib-config` into `/usr`. Matrix of python × talib × distro. Downstream callers that `pip install ta-lib` must layer their own build toolchain on top.
+- `py-ta-lib/` — first image. Python + TA-Lib **C library only** (no Python binding, no build toolchain in the runtime image). Multi-stage Dockerfile: builder compiles TA-Lib from a sha256-verified upstream tarball, runtime copies the resulting `libta-lib.*`, headers and `ta-lib.pc` into `/usr`. Matrix of python × talib × distro. Downstream callers that `pip install ta-lib` must layer their own build toolchain on top.
 - `tftp-hpa/` — TFTP server (`tftp-hpa`) on Alpine. Single Dockerfile, alpine version is the only image axis (plus arch). Runs `in.tftpd` foreground; serves `/data`.
 - `git-server/` — Self-hosted git server (gitolite over SSH + nginx smart-HTTP, no web UI). Single Dockerfile on Alpine with s6-overlay supervising sshd / nginx / fcgiwrap. Image carries a `rootfs/` tree merged into the container (`/etc/ssh/sshd_config.d/`, `/etc/nginx/http.d/`, `/etc/s6-overlay/`, `/etc/cont-init.d/`, CGI shim under `/usr/local/bin/`). SSH and HTTP share the **same** gitolite ACL via `REMOTE_USER`.
 - `rover/` — Apollo Rover CLI + Supergraph composition plugin on debian-slim. Single Dockerfile parameterised by `ROVER_VERSION` × `SUPERGRAPH_VERSION` × `DEBIAN_VERSION` axes. Multi-arch via `TARGETARCH` (rover supergraph plugin ships per-arch tarballs from `rover.apollo.dev`). `ENTRYPOINT ["rover"]`; pre-sets `APOLLO_ELV2_LICENSE=accept` + `APOLLO_ROVER_SKIP_UPDATE_CHECK=1` so downstream compose files only override `command:`.
@@ -178,9 +178,9 @@ On push to `main`:
 
 - Install dev deps locally: `bun install`
 - Dry-run a release for a pkg: `cd py-ta-lib && bunx semantic-release --dry-run`
-- Local build (debian, py3.14): `docker buildx build --platform linux/amd64,linux/arm64 -f py-ta-lib/Dockerfile.debian --build-arg PYTHON_VERSION=3.14 --build-arg TALIB_VERSION=0.6.4 -t py-ta-lib:test py-ta-lib/`
-- Quick smoke (C lib only): `docker run --rm py-ta-lib:test sh -c 'ta-lib-config --version && ls /usr/lib/libta_lib*'`
-- Quick smoke (with downstream binding): `docker run --rm py-ta-lib:test sh -c 'pip install ta-lib==0.6.7 && python -c "import talib; print(talib.__version__)"'`
+- Local build (debian, py3.15): `docker buildx build --platform linux/amd64,linux/arm64 -f py-ta-lib/Dockerfile.debian --build-arg PYTHON_VERSION=3.15 --build-arg TALIB_VERSION=0.8.4 -t py-ta-lib:test py-ta-lib/`
+- Quick smoke (C lib only): `docker run --rm py-ta-lib:test sh -c 'grep Version /usr/lib/pkgconfig/ta-lib.pc && ls /usr/lib/libta-lib*'`
+- Quick smoke (with downstream binding): `docker run --rm py-ta-lib:test sh -c 'pip install ta-lib==0.8.4 && python -c "import talib; print(talib.__version__)"'`
 - Inspect multi-arch manifest: `docker buildx imagetools inspect ghcr.io/cedricfarinazzo/py-ta-lib:latest`
 
 ## Per-dir READMEs

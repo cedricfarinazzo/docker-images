@@ -1,10 +1,11 @@
-ARG PYTHON_VERSION=3.14
+ARG PYTHON_VERSION=3.15
 
 # --- builder ---------------------------------------------------------------
 FROM python:${PYTHON_VERSION}-alpine AS builder
 
-ARG TALIB_VERSION=0.6.4
-ARG TALIB_SHA256=aa04066d17d69c73b1baaef0883414d3d56ab3775872d82916d1cdb376a3ae86
+ARG TALIB_VERSION=0.8.4
+# renovate: datasource=github-release-attachments depName=ta-lib packageName=TA-Lib/ta-lib versioning=semver-coerced digestVersion=v0.8.4
+ARG TALIB_SHA256=e8f8f5a61e6b0981d2314485d5151660735828ba461fbd7ebced1d1312edcae3
 
 RUN apk upgrade --no-cache \
  && apk add --no-cache --virtual .build \
@@ -26,7 +27,7 @@ RUN apk upgrade --no-cache \
 FROM python:${PYTHON_VERSION}-alpine
 
 ARG PYTHON_VERSION
-ARG TALIB_VERSION=0.6.4
+ARG TALIB_VERSION=0.8.4
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
