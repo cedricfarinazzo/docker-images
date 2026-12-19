@@ -1,0 +1,8 @@
+{
+  "runner_version": "13.3.0",
+  "runner_digest": "sha256:99467ac759767c1e47088d766dc452d70a64cd737b077e9a374cf97927c2f015",
+  "node_version": "26.15.0-trixie-slim",
+  "node_digest": "sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818",
+  "debian_version": "trixie-slim",
+  "debian_digest": "sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747"
+}

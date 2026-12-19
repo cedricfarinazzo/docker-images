@@ -11,6 +11,44 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
+    },
+    {
+      "description": "feat releases a new image on merge, chore does not",
+      "matchFileNames": ["forgejo-runner/Dockerfile", "forgejo-runner/versions.json"],
+      "semanticCommitType": "feat",
+      "semanticCommitScope": "forgejo-runner"
+    },
+    {
+      "description": "Registry without release dates: the 7-day wait would never end. Merged by hand instead",
+      "matchPackageNames": ["code.forgejo.org/forgejo/runner"],
+      "minimumReleaseAge": null,
+      "automerge": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "runner pins of forgejo-runner/versions.json",
+      "managerFilePatterns": ["/^forgejo-runner/versions\\.json$/"],
+      "matchStrings": ["\"runner_version\": \"(?<currentValue>[^\"]+)\",\\s+\"runner_digest\": \"(?<currentDigest>sha256:[a-f0-9]+)\""],
+      "depNameTemplate": "code.forgejo.org/forgejo/runner",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "node pins of forgejo-runner/versions.json",
+      "managerFilePatterns": ["/^forgejo-runner/versions\\.json$/"],
+      "matchStrings": ["\"node_version\": \"(?<currentValue>[^\"]+)\",\\s+\"node_digest\": \"(?<currentDigest>sha256:[a-f0-9]+)\""],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "debian pins of forgejo-runner/versions.json",
+      "managerFilePatterns": ["/^forgejo-runner/versions\\.json$/"],
+      "matchStrings": ["\"debian_version\": \"(?<currentValue>[^\"]+)\",\\s+\"debian_digest\": \"(?<currentDigest>sha256:[a-f0-9]+)\""],
+      "depNameTemplate": "debian",
+      "datasourceTemplate": "docker"
     }
   ]
 }

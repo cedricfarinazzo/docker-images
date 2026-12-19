@@ -1,0 +1,175 @@
+name: build-forgejo-runner
+
+on:
+  push:
+    tags:
+      - "forgejo-runner-v*.*.*"
+  workflow_dispatch:
+    inputs:
+      semver:
+        description: "Semver to build (e.g. 1.0.0). Required for workflow_dispatch."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/cedricfarinazzo/forgejo-runner
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      semver: ${{ steps.parse.outputs.semver }}
+      major: ${{ steps.parse.outputs.major }}
+      minor: ${{ steps.parse.outputs.minor }}
+      build_matrix: ${{ steps.matrix.outputs.build_matrix }}
+      build_args: ${{ steps.matrix.outputs.build_args }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Parse semver from tag or dispatch input
+        id: parse
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          DISPATCH_SEMVER: ${{ github.event.inputs.semver }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            SEMVER="$DISPATCH_SEMVER"
+          else
+            SEMVER="${REF_NAME#forgejo-runner-v}"
+          fi
+          if ! echo "$SEMVER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Invalid semver: $SEMVER"
+            exit 1
+          fi
+          MAJOR="${SEMVER%%.*}"
+          MINOR_PART="${SEMVER#*.}"
+          MINOR_PART="${MINOR_PART%.*}"
+          echo "semver=$SEMVER" >> "$GITHUB_OUTPUT"
+          echo "major=$MAJOR"   >> "$GITHUB_OUTPUT"
+          echo "minor=${MAJOR}.${MINOR_PART}" >> "$GITHUB_OUTPUT"
+
+      - name: Build matrix
+        id: matrix
+        run: |
+          set -euo pipefail
+          F=forgejo-runner/versions.json
+          BUILD=$(jq -cn '
+            [
+              { arch: "amd64", runs_on: "ubuntu-latest" },
+              { arch: "arm64", runs_on: "ubuntu-24.04-arm" }
+            ] | { include: . }
+          ')
+          echo "build_matrix=$BUILD" >> "$GITHUB_OUTPUT"
+          {
+            echo "build_args<<EOF"
+            jq -r 'to_entries[] | "\(.key | ascii_upcase)=\(.value)"' "$F"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: setup
+    runs-on: ${{ matrix.runs_on }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.setup.outputs.build_matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4
+
+      - uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: forgejo-runner
+          file: forgejo-runner/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          provenance: false
+          build-args: ${{ needs.setup.outputs.build_args }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=forgejo-runner-${{ matrix.arch }}
+          cache-to: type=gha,scope=forgejo-runner-${{ matrix.arch }},mode=max
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/digests/runner
+          touch "/tmp/digests/runner/${DIGEST#sha256:}"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: digests-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    needs: [setup, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4
+      - uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download digests
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          path: /tmp/digests
+          pattern: digests-*
+          merge-multiple: true
+
+      - name: Create multi-arch manifest with all tags
+        env:
+          IMAGE: ${{ env.IMAGE }}
+          SEMVER: ${{ needs.setup.outputs.semver }}
+          MAJOR: ${{ needs.setup.outputs.major }}
+          MINOR: ${{ needs.setup.outputs.minor }}
+        run: |
+          set -euo pipefail
+          TAG_ARGS=()
+          for T in "${SEMVER}" "${MINOR}" "${MAJOR}" "latest"; do
+            TAG_ARGS+=( -t "${IMAGE}:${T}" )
+          done
+          SOURCES=()
+          cd /tmp/digests/runner
+          for D in *; do
+            SOURCES+=( "${IMAGE}@sha256:${D}" )
+          done
+          if [ ${#SOURCES[@]} -eq 0 ]; then
+            echo "::error::No digests found"
+            exit 1
+          fi
+          echo "Creating manifest with ${#SOURCES[@]} arch(es)"
+          docker buildx imagetools create "${TAG_ARGS[@]}" "${SOURCES[@]}"
+
+  verify:
+    needs: merge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4
+      - name: Verify multi-arch manifest
+        env:
+          IMAGE: ${{ env.IMAGE }}
+        run: |
+          set -euo pipefail
+          echo "=== latest ==="
+          docker buildx imagetools inspect "${IMAGE}:latest" | tee /tmp/latest.txt
+          grep -q 'linux/amd64' /tmp/latest.txt
+          grep -q 'linux/arm64' /tmp/latest.txt

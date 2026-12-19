@@ -23,6 +23,7 @@ Prebuilt public Docker images on **[ghcr.io/cedricfarinazzo](https://github.com/
 | [`git-server`](./git-server) | Self-hosted git server: gitolite ACLs over SSH **and** nginx smart-HTTP. No web UI, transport only. Alpine, supervised by s6-overlay. Multi-arch. Exposes 22 + 80. | `docker pull ghcr.io/cedricfarinazzo/git-server:latest` |
 | [`rover`](./rover) | [Apollo Rover CLI](https://www.apollographql.com/docs/rover/) + Supergraph composition plugin baked in. Debian-slim. Multi-arch. Drop-in for federated GraphQL stack bring-up — no per-deploy CLI download. | `docker pull ghcr.io/cedricfarinazzo/rover:latest` |
 | [`actions-runner`](./actions-runner) | GitHub Actions self-hosted runner extending the official `actions/actions-runner` base with Docker CLI, Node.js 22, yq, and a full build toolchain. Multi-arch. | `docker pull ghcr.io/cedricfarinazzo/actions-runner:latest` |
+| [`forgejo-runner`](./forgejo-runner) | [Forgejo Actions](https://forgejo.org/docs/latest/admin/actions/) runner on Debian slim: the official runner binary plus Node.js 26, git, Python 3 and GNU tools for jobs that run directly in the container. Non-root, no Docker CLI. Multi-arch. | `docker pull ghcr.io/cedricfarinazzo/forgejo-runner:latest` |
 
 Each image directory has its own `README.md` with the full tag list, supported build args, and downstream recipes.
 

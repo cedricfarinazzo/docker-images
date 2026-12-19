@@ -14,6 +14,7 @@ on:
       - "git-server/**"
       - "rover/**"
       - "actions-runner/**"
+      - "forgejo-runner/**"
       - ".github/workflows/pr-build.yml"
 
 concurrency:
@@ -50,7 +51,8 @@ jobs:
             {"name":"tftp-hpa","image":"tftp-hpa","context":"tftp-hpa","file":"tftp-hpa/Dockerfile"},
             {"name":"git-server","image":"git-server","context":"git-server","file":"git-server/Dockerfile"},
             {"name":"rover","image":"rover","context":"rover","file":"rover/Dockerfile"},
-            {"name":"actions-runner","image":"actions-runner","context":"actions-runner","file":"actions-runner/Dockerfile"}
+            {"name":"actions-runner","image":"actions-runner","context":"actions-runner","file":"actions-runner/Dockerfile"},
+            {"name":"forgejo-runner","image":"forgejo-runner","context":"forgejo-runner","file":"forgejo-runner/Dockerfile"}
           ]'
 
           CHANGED=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
