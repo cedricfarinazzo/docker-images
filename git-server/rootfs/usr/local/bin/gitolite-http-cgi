@@ -12,14 +12,5 @@ export GITOLITE_HTTP_HOME="${GITOLITE_HTTP_HOME:-/var/lib/gitolite}"
 export GIT_PROJECT_ROOT="${GIT_PROJECT_ROOT:-/var/lib/gitolite/repositories}"
 export GIT_HTTP_EXPORT_ALL=
 
-# Locate gitolite-shell. Alpine's package puts it on PATH; allow override.
-SHELL_BIN="${GITOLITE_SHELL:-$(command -v gitolite-shell || true)}"
-if [ -z "$SHELL_BIN" ]; then
-    echo "Status: 500 Internal Server Error"
-    echo "Content-Type: text/plain"
-    echo
-    echo "gitolite-shell not found on PATH"
-    exit 1
-fi
-
-exec "$SHELL_BIN"
+# Alpine installs gitolite-shell outside PATH; allow override.
+exec "${GITOLITE_SHELL:-/usr/lib/gitolite/gitolite-shell}"
