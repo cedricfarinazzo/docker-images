@@ -1,53 +1,175 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    "helpers:pinGitHubActionDigestsToSemver"
   ],
+  "schedule": ["* * * * 1"],
   "minimumReleaseAge": "7 days",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
   "internalChecksFilter": "strict",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": null,
+  "automergeType": "pr",
+  "platformAutomerge": false,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "minimumReleaseAge": null,
+    "labels": ["security"]
+  },
   "packageRules": [
     {
-      "matchUpdateTypes": ["patch", "pin", "digest"],
-      "automerge": true,
-      "automergeType": "pr",
-      "platformAutomerge": true
+      "description": "Small updates merge themselves once every check is green",
+      "matchUpdateTypes": ["patch", "pin", "pinDigest", "digest"],
+      "automerge": true
     },
     {
-      "description": "feat releases a new image on merge, chore does not",
-      "matchFileNames": ["forgejo-runner/Dockerfile", "forgejo-runner/versions.json"],
+      "description": "Security updates too, except majors. Not in vulnerabilityAlerts: what is set there overrides every rule, for majors as well",
+      "matchJsonata": ["isVulnerabilityAlert = true and updateType != 'major'"],
+      "automerge": true
+    },
+    {
+      "description": "An image update releases that image: fix or feat, scope = image folder, never two images in one PR",
+      "matchFileNames": ["*/Dockerfile*", "*/versions.json"],
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "{{parentDir}}",
+      "groupName": null,
+      "commitMessageTopic": "{{depName}}",
+      "additionalBranchPrefix": "{{parentDir}}-"
+    },
+    {
+      "matchFileNames": ["*/Dockerfile*", "*/versions.json"],
+      "matchUpdateTypes": ["minor", "major"],
       "semanticCommitType": "feat",
-      "semanticCommitScope": "forgejo-runner"
+      "prBodyNotes": ["Breaking for users of the image? Add a `BREAKING CHANGE:` footer to the merge commit: that footer makes the release a major one. Update the versions named in the READMEs."]
     },
     {
-      "description": "Registry without release dates: the 7-day wait would never end. Merged by hand instead",
+      "description": "One PR for all GitHub Actions and the tools they install",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    },
+    {
+      "description": "custom.regex below tracks these, in the Dockerfile and versions.json together, from sources that give release dates",
+      "matchManagers": ["dockerfile"],
+      "matchFileNames": ["!forgejo-runner/**"],
+      "enabled": false
+    },
+    {
+      "description": "New Node.js major: on request, from the Dependency Dashboard",
+      "matchDepNames": ["node"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "This registry gives no release dates, so a 7-day wait would never end: never merged automatically",
       "matchPackageNames": ["code.forgejo.org/forgejo/runner"],
       "minimumReleaseAge": null,
-      "automerge": false
+      "automerge": false,
+      "prBodyNotes": ["No release date in this registry: check on https://code.forgejo.org/forgejo/runner/releases that this version is at least 7 days old before merging."]
     }
   ],
   "customManagers": [
     {
       "customType": "regex",
-      "description": "runner pins of forgejo-runner/versions.json",
-      "managerFilePatterns": ["/^forgejo-runner/versions\\.json$/"],
-      "matchStrings": ["\"runner_version\": \"(?<currentValue>[^\"]+)\",\\s+\"runner_digest\": \"(?<currentDigest>sha256:[a-f0-9]+)\""],
-      "depNameTemplate": "code.forgejo.org/forgejo/runner",
-      "datasourceTemplate": "docker"
+      "description": "Dockerfile ARGs under a `# renovate:` comment: versions, and sha256 of GitHub release files",
+      "managerFilePatterns": ["/(^|/)Dockerfile[^/]*$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) packageName=(?<packageName>\\S+) versioning=(?<versioning>\\S+) extractVersion=(?<extractVersion>\\S+)\\nARG [A-Z0-9_]+=(?<currentValue>\\S+)",
+        "# renovate: datasource=(?<datasource>github-release-attachments) depName=(?<depName>\\S+) packageName=(?<packageName>\\S+) versioning=(?<versioning>\\S+) digestVersion=(?<currentValue>\\S+)\\nARG [A-Z0-9_]+=(?<currentDigest>[a-f0-9]{64})"
+      ]
     },
     {
       "customType": "regex",
-      "description": "node pins of forgejo-runner/versions.json",
-      "managerFilePatterns": ["/^forgejo-runner/versions\\.json$/"],
-      "matchStrings": ["\"node_version\": \"(?<currentValue>[^\"]+)\",\\s+\"node_digest\": \"(?<currentDigest>sha256:[a-f0-9]+)\""],
-      "depNameTemplate": "node",
-      "datasourceTemplate": "docker"
+      "description": "alpine: Dockerfile default, versions.json default, one-version list",
+      "managerFilePatterns": ["/(^|/)(Dockerfile|versions\\.json)$/"],
+      "matchStrings": ["(?:ARG ALPINE_VERSION=|\"default_alpine\":\\s*\")(?<currentValue>\\d+\\.\\d+)", "\"alpine\":\\s*\\[\"(?<currentValue>\\d+\\.\\d+)\"\\]"],
+      "depNameTemplate": "alpine",
+      "packageNameTemplate": "alpine-linux",
+      "datasourceTemplate": "endoflife-date",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+)"
     },
     {
       "customType": "regex",
-      "description": "debian pins of forgejo-runner/versions.json",
-      "managerFilePatterns": ["/^forgejo-runner/versions\\.json$/"],
-      "matchStrings": ["\"debian_version\": \"(?<currentValue>[^\"]+)\",\\s+\"debian_digest\": \"(?<currentDigest>sha256:[a-f0-9]+)\""],
+      "description": "alpine, list of two versions: the new one comes first, the oldest one leaves",
+      "managerFilePatterns": ["/(^|/)versions\\.json$/"],
+      "matchStrings": ["\"alpine\": \\[\"(?<currentValue>\\d+\\.\\d+)\", \"\\d+\\.\\d+\"\\]"],
+      "autoReplaceStringTemplate": "\"alpine\": [\"{{{newValue}}}\", \"{{{currentValue}}}\"]",
+      "depNameTemplate": "alpine",
+      "packageNameTemplate": "alpine-linux",
+      "datasourceTemplate": "endoflife-date",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+)"
+    },
+    {
+      "customType": "regex",
+      "description": "python: Dockerfile defaults and versions.json default",
+      "managerFilePatterns": ["/^py-ta-lib/(Dockerfile\\.[a-z]+|versions\\.json)$/"],
+      "matchStrings": ["(?:ARG PYTHON_VERSION=|\"default_python\":\\s*\")(?<currentValue>\\d+\\.\\d+)"],
+      "depNameTemplate": "python",
+      "datasourceTemplate": "endoflife-date",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+)"
+    },
+    {
+      "customType": "regex",
+      "description": "python list, oldest first: a new minor is added at the end, none is removed",
+      "managerFilePatterns": ["/^py-ta-lib/versions\\.json$/"],
+      "matchStrings": ["\"(?<currentValue>\\d+\\.\\d+)\"\\],\\n  \"talib\""],
+      "autoReplaceStringTemplate": "\"{{{currentValue}}}\", \"{{{newValue}}}\"],\n  \"talib\"",
+      "depNameTemplate": "python",
+      "datasourceTemplate": "endoflife-date",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+)"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^py-ta-lib/(Dockerfile\\.[a-z]+|versions\\.json)$/"],
+      "matchStrings": ["(?:ARG TALIB_VERSION=|\"(?:default_)?talib\":\\s*\\[?\")(?<currentValue>\\d[\\d.]+)"],
+      "depNameTemplate": "ta-lib",
+      "packageNameTemplate": "TA-Lib/ta-lib",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^rover/(Dockerfile|versions\\.json)$/"],
+      "matchStrings": ["(?:ARG ROVER_VERSION=|\"(?:default_)?rover\":\\s*\\[?\")(?<currentValue>\\d[\\d.]+)"],
+      "depNameTemplate": "rover",
+      "packageNameTemplate": "apollographql/rover",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^rover/(Dockerfile|versions\\.json)$/"],
+      "matchStrings": ["(?:ARG SUPERGRAPH_VERSION=|\"(?:default_)?supergraph\":\\s*\\[?\")(?<currentValue>\\d[\\d.]+)"],
+      "depNameTemplate": "supergraph",
+      "packageNameTemplate": "apollographql/federation-rs",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^supergraph@v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^rover/(Dockerfile|versions\\.json)$/"],
+      "matchStrings": ["(?:ARG DEBIAN_VERSION=|\"(?:default_)?debian\":\\s*\\[?\")(?<currentValue>[a-z]+)"],
       "depNameTemplate": "debian",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "debian"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^actions-runner/(Dockerfile|versions\\.json)$/"],
+      "matchStrings": ["(?:ARG RUNNER_VERSION=|\"runner_version\":\\s*\")(?<currentValue>\\d[\\d.]+)"],
+      "depNameTemplate": "actions-runner",
+      "packageNameTemplate": "actions/runner",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "forgejo-runner/versions.json, same source images as its Dockerfile",
+      "managerFilePatterns": ["/^forgejo-runner/versions\\.json$/"],
+      "matchStrings": ["\"(?<image>[a-z]+)_version\": \"(?<currentValue>[^\"]+)\",\\s+\"[a-z]+_digest\": \"(?<currentDigest>sha256:[a-f0-9]+)\""],
+      "depNameTemplate": "{{#if (equals image 'runner')}}code.forgejo.org/forgejo/runner{{else}}{{{image}}}{{/if}}",
       "datasourceTemplate": "docker"
     }
   ]

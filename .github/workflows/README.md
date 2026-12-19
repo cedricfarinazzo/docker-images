@@ -10,6 +10,7 @@ GitHub Actions for the monorepo. One release workflow at the root; two workflows
 | [`build-py-ta-lib.yml`](./build-py-ta-lib.yml) | `push` tag `py-ta-lib-v*.*.*` + `workflow_dispatch` (with `semver` input) | Reads `py-ta-lib/versions.json`. Fans the python × talib × distro matrix out across **native amd64** (`ubuntu-latest`) and **native arm64** (`ubuntu-24.04-arm`) runners — no QEMU. Each leg pushes by digest (`push-by-digest=true`, `name-canonical=true`). A `merge` matrix job (one per combo) downloads both digests and runs `buildx imagetools create` to publish the combo's full tag list (semver + truncations + rolling `py<py>-ta<ta>-<distro>`). An `aliases` job then creates the rolling aliases (`latest`, `latest-<distro>`, `latest-py<py>`, `latest-py<py>-<distro>`, semver truncations + `-<distro>` variants). |
 | [`nightly-py-ta-lib.yml`](./nightly-py-ta-lib.yml) | `schedule: '0 4 * * *'` + `workflow_dispatch` | Same native per-arch fan-out / merge / aliases shape as `build-py-ta-lib.yml`, but daily with `pull: true` + `no-cache: true` to pick up upstream base-image security fixes. Publishes `nightly-*` tags only (never overwrites semver tags). |
 | [`pr-build.yml`](./pr-build.yml) | `pull_request` (paths-filtered to image dirs) | **Shared, build-only.** A `detect` job diffs the PR against its base and emits a matrix of just the changed images (a change to `pr-build.yml` itself rebuilds everything); each builds on **native amd64 + arm64** with `push: false` and no registry login. Build args fall back to the Dockerfile `ARG` defaults — no `versions.json` matrix. Proves Dockerfiles still compile on both arches before merge. |
+| [`lint.yml`](./lint.yml) | `pull_request` (every one) | `actionlint` (with shellcheck, warnings and errors) on all workflows, and a load test of semantic-release with its plugins, which otherwise run only on `main`. It also gives every PR at least one check, without which Renovate never merges. |
 
 > Note on dispatch: tags pushed by the auto-issued `GITHUB_TOKEN` (which is what semantic-release uses) don't trigger downstream workflows. That's why `release.yml` calls `gh workflow run` at the end — it's the workaround instead of requiring a personal access token.
 
@@ -34,6 +35,7 @@ All workflows use the auto-issued `GITHUB_TOKEN`. No external secrets needed.
 | `build-*.yml` | `contents: read`, `packages: write` |
 | `nightly-*.yml` | `contents: read`, `packages: write` |
 | `pr-build.yml` | `contents: read` (build-only, no push) |
+| `lint.yml` | `contents: read` |
 
 ## Adding a new image's workflows
 
