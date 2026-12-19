@@ -16,7 +16,7 @@ Every release publishes immutable per-combo tags plus rolling aliases.
 <semver>-rover<X.Y.Z>-sg<X.Y.Z>-debian<codename>
 ```
 
-Example: `1.0.0-rover0.39.1-sg2.3.0-debianbookworm`.
+Example: `2.0.0-rover1.1.0-sg2.15.8-debiantrixie`.
 
 ### Rolling aliases
 
@@ -38,9 +38,9 @@ Example: `1.0.0-rover0.39.1-sg2.3.0-debianbookworm`.
 
 | Arg | Default | What |
 |---|---|---|
-| `ROVER_VERSION` | `0.39.1` | Apollo Rover CLI version (pulled from `https://rover.apollo.dev/nix/v<ver>`) |
-| `SUPERGRAPH_VERSION` | `2.3.0` | Supergraph plugin version (pulled from `https://rover.apollo.dev/tar/supergraph/<arch>/v<ver>`) |
-| `DEBIAN_VERSION` | `bookworm` | Debian codename for base image |
+| `ROVER_VERSION` | `1.1.0` | Apollo Rover CLI version (pulled from `https://rover.apollo.dev/nix/v<ver>`) |
+| `SUPERGRAPH_VERSION` | `2.15.8` | Supergraph plugin version (pulled from `https://rover.apollo.dev/tar/supergraph/<arch>/v<ver>`) |
+| `DEBIAN_VERSION` | `trixie` | Debian codename for base image |
 
 ## Downstream usage
 
@@ -60,17 +60,25 @@ rover:
 
 The image already sets `APOLLO_ELV2_LICENSE=accept` + `APOLLO_ROVER_SKIP_UPDATE_CHECK=1` — no extra env needed for the standard compose flow.
 
+In `supergraph.yaml`, pin the plugin that the image carries:
+
+```yaml
+federation_version: =2.15.8
+```
+
+Without an exact version, rover looks for a newer plugin online at each run, and uses the one in the image only when it is offline.
+
 ### Pin a specific combo
 
 ```yaml
-image: ghcr.io/cedricfarinazzo/rover:1.0.0-rover0.39.1-sg2.3.0-debianbookworm
+image: ghcr.io/cedricfarinazzo/rover:2.0.0-rover1.1.0-sg2.15.8-debiantrixie
 ```
 
 ### Smoke test
 
 ```bash
 docker run --rm ghcr.io/cedricfarinazzo/rover:latest --version
-docker run --rm --entrypoint /root/.rover/bin/supergraph-v2.3.0 \
+docker run --rm --entrypoint /root/.rover/bin/supergraph-v2.15.8 \
   ghcr.io/cedricfarinazzo/rover:latest --version
 ```
 
