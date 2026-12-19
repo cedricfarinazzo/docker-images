@@ -1,0 +1,3 @@
+[install]
+# Seconds. Same 7-day embargo as Renovate, for the transitive packages it does not see.
+minimumReleaseAge = 604800

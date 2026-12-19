@@ -1,3 +1,17 @@
+# [actions-runner-v2.0.0](https://github.com/cedricfarinazzo/docker-images/compare/actions-runner-v1.2.0...actions-runner-v2.0.0) (2026-12-19)
+
+
+* feat(actions-runner)!: update runner to 2.339.0 and Node.js to 24 ([891343d](https://github.com/cedricfarinazzo/docker-images/commit/891343d29ca10d20137814899b3f68ba01048601))
+
+
+### BREAKING CHANGES
+
+* `node` is version 24 instead of 22, the same major as
+on GitHub's ubuntu-latest. A workflow that needs Node.js 22 must install
+it with actions/setup-node.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
 # [actions-runner-v1.2.0](https://github.com/cedricfarinazzo/docker-images/compare/actions-runner-v1.1.0...actions-runner-v1.2.0) (2026-11-05)
 
 

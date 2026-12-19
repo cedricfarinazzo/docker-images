@@ -1,3 +1,15 @@
+# [git-server-v2.1.0](https://github.com/cedricfarinazzo/docker-images/compare/git-server-v2.0.2...git-server-v2.1.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* **git-server:** repair git over HTTP ([0bc4216](https://github.com/cedricfarinazzo/docker-images/commit/0bc421613aaf4d9ada14cae6142a6743c5de42e7))
+
+
+### Features
+
+* **git-server:** update Alpine to 3.25 and s6-overlay to 3.2.3.2 ([ecdeb2b](https://github.com/cedricfarinazzo/docker-images/commit/ecdeb2b4db702292f17d3609b45661686d795d5d))
+
 # [git-server-v2.0.2](https://github.com/cedricfarinazzo/docker-images/compare/git-server-v2.0.1...git-server-v2.0.2) (2026-06-03)
 
 

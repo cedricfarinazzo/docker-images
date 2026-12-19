@@ -1,3 +1,20 @@
+# [py-ta-lib-v4.0.0](https://github.com/cedricfarinazzo/docker-images/compare/py-ta-lib-v3.0.4...py-ta-lib-v4.0.0) (2026-12-19)
+
+
+* feat(py-ta-lib)!: update TA-Lib to 0.8.4 and add Python 3.15 ([d700820](https://github.com/cedricfarinazzo/docker-images/commit/d700820fc8bd93ea281d193847af8cf6d56d27d9))
+
+
+### BREAKING CHANGES
+
+* the C library goes from 0.6.4 to 0.8.4. Its soname is
+now libta-lib.so.1 instead of libta-lib.so.0, so anything compiled
+against the old image must be rebuilt, and some indicators changed (see
+the TA-Lib 0.7.1 to 0.8.4 release notes). The default Python, used by
+`latest` and the plain version tags, is 3.15 instead of 3.14. Tags
+contain `ta0.8.4` instead of `ta0.6.4`.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
 # [py-ta-lib-v3.0.4](https://github.com/cedricfarinazzo/docker-images/compare/py-ta-lib-v3.0.3...py-ta-lib-v3.0.4) (2026-05-23)
 
 

@@ -1,8 +1,8 @@
 {
-  "rover":      ["0.39.1"],
-  "supergraph": ["2.3.0"],
-  "debian":     ["bookworm"],
-  "default_rover":      "0.39.1",
-  "default_supergraph": "2.3.0",
-  "default_debian":     "bookworm"
+  "rover":      ["1.1.0"],
+  "supergraph": ["2.15.8"],
+  "debian":     ["trixie"],
+  "default_rover":      "1.1.0",
+  "default_supergraph": "2.15.8",
+  "default_debian":     "trixie"
 }

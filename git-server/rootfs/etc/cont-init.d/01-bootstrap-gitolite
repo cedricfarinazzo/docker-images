@@ -28,8 +28,10 @@ chmod 644 "$HOST_KEY_DIR"/ssh_host_*_key.pub
 # Make sure the gitolite home dir is owned by the git user (volumes mount
 # as root:root by default).
 chown -R git:git "$GITOLITE_HOME"
+# Only nginx may reach the socket: whoever connects chooses REMOTE_USER.
 mkdir -p /run/fcgiwrap
-chown -R git:git /run/fcgiwrap
+chown git:nginx /run/fcgiwrap
+chmod 0750 /run/fcgiwrap
 
 # Bootstrap gitolite on first run.
 if [ ! -d "$GITOLITE_HOME/repositories" ]; then
