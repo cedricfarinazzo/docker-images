@@ -14,7 +14,7 @@ Monorepo of public Docker images published to `ghcr.io/cedricfarinazzo/<image>`.
 - `rover/` — Apollo Rover CLI + Supergraph composition plugin on debian-slim. Single Dockerfile parameterised by `ROVER_VERSION` × `SUPERGRAPH_VERSION` × `DEBIAN_VERSION` axes. Multi-arch via `TARGETARCH` (rover supergraph plugin ships per-arch tarballs from `rover.apollo.dev`). `ENTRYPOINT ["rover"]`; pre-sets `APOLLO_ELV2_LICENSE=accept` + `APOLLO_ROVER_SKIP_UPDATE_CHECK=1` so downstream compose files only override `command:`.
 - `actions-runner/` — GitHub Actions self-hosted runner. Extends `ghcr.io/actions/actions-runner` (Ubuntu base), pinned to a specific version via `versions.json`'s `runner_version` (also mirrored as the `ARG RUNNER_VERSION` default in the Dockerfile, which Renovate bumps; `versions.json` is the source of truth for release/nightly builds and is bumped by hand), with Docker CLI + Compose v2 + Buildx, Node.js 22 + yarn, yq (multi-arch via `TARGETARCH`), and a full build toolchain (`build-essential`, `cmake`, `python3`, `shellcheck`, etc.). No version matrix axes beyond the base runner pin — single variant, two arches (amd64 + arm64). Tags: `latest`, `<semver>`, `<major>.<minor>`, `<major>`, `nightly`, `nightly-YYYYMMDD`.
 - `forgejo-runner/` — Forgejo Actions runner on debian-slim, for the runner's `host` executor (jobs run in the container itself). Static runner binary and Node.js + npm are copied from their official images; apt adds the job tools. `versions.json` pins the three source images by tag **and digest**; the Dockerfile `ARG` defaults repeat them for PR builds. Renovate bumps both in one PR: its Dockerfile manager and the `customManagers` in `renovate.json`, which read `versions.json`. Keeps the official image's contract: uid/gid 1000, `HOME` / workdir / volume `/data`, `dumb-init` entrypoint. No Docker CLI, no compiler. Tags: same scheme as `actions-runner`.
-- `.github/workflows/` — CI: release (root), per-image build (on tag dispatch), per-image nightly rebuild, and `pr-build.yml` (build-only validation of changed images on pull requests — no push, `contents:read` only).
+- `.github/workflows/` — CI: release (root), per-image build (on tag dispatch), per-image nightly rebuild, `pr-build.yml` (build-only validation of changed images on pull requests — no push, `contents:read` only), and `lint.yml` (actionlint and a load test of the release tools, on every pull request).
 - `package.json` — workspace root, declares image dirs in `workspaces` and holds `semantic-release` + `semantic-release-monorepo` devDependencies. Release CI uses `bun`.
 
 Image directories sit **at the repo root** — there is no `images/` wrapper.
@@ -27,8 +27,9 @@ Image directories sit **at the repo root** — there is no `images/` wrapper.
 - **Per-image versioning**: each image has its own semver and `CHANGELOG.md`. Tags: `<image>-v<semver>` (e.g. `py-ta-lib-v1.2.3`).
 - **Matrix metadata** lives in `<image>/versions.json` — single source of truth. Workflows read it to expand build matrices. To add a python or distro variant, edit `versions.json`, do not edit the workflow.
 - **Tag scheme** for built images: `<semver>-py<pyver>-ta<taver>-<distro>` plus rolling aliases (see image README). `ta<ver>` is the **C library** version shipped in the image; the Python binding version is whatever the downstream caller pins.
+- **Tooling commits**: what is not part of an image (GitHub Actions, release tools) is `chore: ...`, without scope. It releases nothing.
 - **License**: MIT (root `LICENSE`).
-- **GitHub Actions pinned by SHA**: every `uses:` in `.github/workflows/*.yml` is pinned to a full 40-char commit SHA, with the human-readable tag in a trailing comment, e.g. `actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4`. Mutable tags like `@v4` are forbidden — they let action authors silently re-point to new code. Renovate's `github-actions` manager recognises the `<owner>/<repo>@<sha> # <tag>` pattern and bumps both the SHA and the comment when new tags ship.
+- **GitHub Actions pinned by SHA**: every `uses:` in `.github/workflows/*.yml` is pinned to a full 40-char commit SHA, with the **exact** version in a trailing comment, e.g. `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. Mutable tags like `@v7` are forbidden — they let action authors silently re-point to new code. A short comment (`# v7`) is forbidden too: Renovate then sees only a moving digest without a release date, and the 7-day wait never ends.
 
 ## How releases work
 
@@ -38,6 +39,27 @@ Image directories sit **at the repo root** — there is no `images/` wrapper.
 4. After the loop, the workflow inspects tags at HEAD and dispatches the matching `build-<pkg>.yml` via `gh workflow run` (workaround: `GITHUB_TOKEN`-pushed tags don't auto-fire other workflows).
 5. `build-<pkg>.yml`: reads `versions.json`, expands matrix (python × talib × distro) and fans each combo out to **native amd64** (`ubuntu-latest`) and **native arm64** (`ubuntu-24.04-arm`) runners (no QEMU). Each leg pushes by digest only; a `merge` matrix job (one per combo) downloads both digests and runs `buildx imagetools create` to publish the full per-combo multi-arch manifest. `aliases` runs after `merge` and creates the rolling aliases (`latest`, `latest-<distro>`, `latest-py<py>`, `latest-py<py>-<distro>`, semver truncations + their `-<distro>` variants).
 6. `nightly-<pkg>.yml`: same per-arch / merge / aliases shape as the build workflow, but daily at 04:00 UTC with `--no-cache --pull`. Publishes `nightly-*` tags only — never touches semver tags.
+
+## Updates (Renovate)
+
+`renovate.json` is the only configuration. Its rules:
+
+- **7-day wait** on every update, counted from the release date. Without a date, an update stays pending for ever (`timestamp-required`, Renovate's default), so each dependency needs a datasource that gives dates: `github-releases` for the GitHub runner (ghcr.io has none), `endoflife-date` for Alpine and Python minors (Docker Hub re-pushes these tags all the time). One exception, the Forgejo runner image: no date, no wait, never merged automatically; check its age by hand.
+- **Merged automatically once all checks are green**: patch, pin and digest updates. Minor and major ones wait for review. Renovate merges by itself (`platformAutomerge: false`), because the repository does not allow GitHub auto-merge. It never merges a PR without any check, hence `lint.yml` on every pull request.
+- **Security updates** (`vulnerabilityAlerts`, `osvVulnerabilityAlerts`) skip the 7-day wait and the schedule, and merge automatically, majors included. They cover npm packages and, with Dependabot alerts enabled in the repository settings, GitHub Actions. They do **not** cover the system packages inside the images nor the versions in `versions.json`: the nightly rebuild picks up the fixed system packages.
+- **Image updates** are `fix(<image>)` (patch) or `feat(<image>)` (minor, major), one PR per image and tool: merging one releases the image. A breaking one needs a `BREAKING CHANGE:` footer, added by hand. Everything else is `chore`.
+- **The Dockerfile and `versions.json` change in the same PR**, through `customManagers`. The Dockerfile manager only tracks `forgejo-runner/`; elsewhere a second source would give different dates, and two PRs.
+- **Lists in `versions.json`**: a new Python minor is added at the end and becomes the default; old ones are removed by hand. `git-server` keeps two Alpine versions, newest first; `tftp-hpa` keeps one. Keep the lists on one line and in this order, the expressions depend on it.
+- **Tools pinned only in a Dockerfile** carry a `# renovate:` comment above their `ARG`, and one above each sha256 (`github-release-attachments` finds the new checksum).
+- New updates are proposed on Mondays (UTC).
+
+Check a change of `renovate.json`:
+
+```bash
+R=renovate/renovate:45.30.3
+docker run --rm -v "$PWD:/repo" -w /repo $R renovate-config-validator --strict --no-global
+docker run --rm -v "$PWD:/repo" -w /repo -e GITHUB_COM_TOKEN -e LOG_LEVEL=debug $R renovate --platform=local --dry-run=lookup
+```
 
 ## Adding a new image — checklist
 
@@ -122,10 +144,10 @@ Append `"<name>"` to `workspaces` in root `package.json`.
 
 #### `.github/workflows/build-<name>.yml`
 
-Copy `build-py-ta-lib.yml`. **Keep the SHA pins on every `uses:` line** — don't replace them with `@v<N>` tags. If you need a new action, resolve its SHA first:
+Copy `build-py-ta-lib.yml`. **Keep the SHA pins on every `uses:` line** — don't replace them with `@v<N>` tags. If you need a new action, resolve the SHA of its exact version (`v7.0.1`, not `v7`) first:
 
 ```bash
-gh api repos/<owner>/<repo>/git/refs/tags/<tag> --jq '.object.sha'
+gh api repos/<owner>/<repo>/commits/<tag> --jq .sha
 ```
 
 then write it as `uses: <owner>/<repo>@<sha> # <tag>`. Renovate will keep both in sync going forward.
@@ -156,6 +178,10 @@ Copy `nightly-py-ta-lib.yml`. Same adjustments as the build workflow. Drop if a 
 - append an entry to the `DEFS` array in the `detect` job (one per Dockerfile — `py-ta-lib` has two: `Dockerfile.debian` + `Dockerfile.alpine`), with `name` / `image` / `context` / `file`.
 
 `detect` diffs the PR against its base and builds only the images whose dir changed (a change to `pr-build.yml` itself rebuilds everything), each on **native amd64 + arm64**. Build args use the Dockerfile `ARG` defaults — no `versions.json` matrix here; the full python × talib × distro matrix stays in `build-<name>.yml`.
+
+#### `renovate.json`
+
+Add a `customManagers` entry for each axis, matching both the Dockerfile `ARG` and `versions.json` (see [Updates](#updates-renovate)).
 
 ### 5. Document it
 
