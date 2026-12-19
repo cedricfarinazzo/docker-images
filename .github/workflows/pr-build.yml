@@ -36,6 +36,33 @@ jobs:
         with:
           fetch-depth: 0
 
+      # PR builds use the Dockerfile defaults, releases use versions.json.
+      - name: Check that Dockerfile defaults match versions.json
+        run: |
+          set -euo pipefail
+          RC=0
+          for F in */versions.json; do
+            DIR=$(dirname "$F")
+            # default_alpine -> ALPINE_VERSION, runner_version -> RUNNER_VERSION
+            while read -r ARG VALUE; do
+              for D in "$DIR"/Dockerfile*; do
+                GOT=$(grep -oP "^ARG ${ARG}=\K.+" "$D" | sort -u || true)
+                if [ "$GOT" != "$VALUE" ]; then
+                  echo "::error file=$D::$ARG is '$GOT', $F says '$VALUE'"
+                  RC=1
+                fi
+              done
+            done < <(jq -r 'to_entries[]
+              | select(.key != "default_distro" and (.value | type) == "string")
+              | "\(.key | sub("^default_(?<n>.+)$"; "\(.n)_version") | ascii_upcase) \(.value)"' "$F")
+            # Every default must be in its list, or no image is built for it.
+            jq -e '. as $v | [to_entries[] | select(.key | startswith("default_"))
+              | .value as $d | (.key | ltrimstr("default_")) as $k
+              | ($v[$k] // $v[$k + "s"]) | index($d) != null] | all' "$F" >/dev/null \
+              || { echo "::error file=$F::a default is missing from its list"; RC=1; }
+          done
+          exit "$RC"
+
       - name: Compute build matrix from changed paths
         id: set
         env:
