@@ -30,6 +30,19 @@ Example: `2.0.0-rover1.1.0-sg2.15.8-debiantrixie`.
 | `latest-rover<X.Y.Z>` | newest semver pinning that rover version |
 | `latest-sg<X.Y.Z>` | newest semver pinning that supergraph version |
 
+### Nightly tags
+
+Rebuilt every night without cache: same rover and supergraph versions, up-to-date Debian packages.
+
+| Tag | Points to |
+|---|---|
+| `nightly` | last night's default combo |
+| `nightly-debian<codename>` | last night, that distro |
+| `nightly-rover<X.Y.Z>` | last night, that rover version |
+| `nightly-sg<X.Y.Z>` | last night, that supergraph version |
+| `nightly-rover<X.Y.Z>-sg<X.Y.Z>-debian<codename>` | last night, that combo |
+| `nightly-YYYYMMDD-rover<X.Y.Z>-sg<X.Y.Z>-debian<codename>` | dated snapshot, never moved |
+
 ## Architectures
 
 `linux/amd64` + `linux/arm64`. Same manifest. `docker pull` picks the right arch automatically.
