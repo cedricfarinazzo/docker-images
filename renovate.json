@@ -16,7 +16,6 @@
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
     "enabled": true,
-    "automerge": true,
     "minimumReleaseAge": null,
     "labels": ["security"]
   },
@@ -24,6 +23,11 @@
     {
       "description": "Small updates merge themselves once every check is green",
       "matchUpdateTypes": ["patch", "pin", "pinDigest", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Security updates too, except majors. Not in vulnerabilityAlerts: what is set there overrides every rule, for majors as well",
+      "matchJsonata": ["isVulnerabilityAlert = true and updateType != 'major'"],
       "automerge": true
     },
     {
