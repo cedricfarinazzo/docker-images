@@ -15,8 +15,8 @@ On top of the official runner base (Ubuntu):
 | Core build tools | `build-essential`, `cmake`, `gcc`, `g++`, `make`, `pkg-config` |
 | Python | `python3`, `python3-pip`, `python3-venv`, `python-is-python3` |
 | Docker | `docker-ce-cli`, `docker-compose-plugin`, `docker-buildx-plugin` |
-| Node.js | `22.x` via NodeSource + `yarn` |
-| yq | Latest from `mikefarah/yq` (multi-arch) |
+| Node.js | `24.x` LTS via NodeSource + `yarn`, same major as GitHub's `ubuntu-latest` |
+| yq | Pinned release of `mikefarah/yq`, sha256-verified (multi-arch) |
 | Dev utilities | `jq`, `shellcheck`, `rsync`, `parallel`, `sshpass`, `sqlite3`, `7zip`, and more |
 
 ## Tags
@@ -53,7 +53,7 @@ USER runner
 
 ## Base image version
 
-`versions.json` pins `runner_version` (the `ghcr.io/actions/actions-runner` tag) — release/nightly CI reads it and passes it as a build-arg. The Dockerfile `ARG RUNNER_VERSION` default is kept in sync and is what Renovate bumps and what PR builds use; bump `versions.json` by hand to change what release builds actually pin.
+`versions.json` pins `runner_version` (the `ghcr.io/actions/actions-runner` tag): release and nightly builds read it. The Dockerfile `ARG RUNNER_VERSION` default repeats it for PR builds; both change together. Node.js and yq are pinned in the Dockerfile only.
 
 ## Multi-arch
 

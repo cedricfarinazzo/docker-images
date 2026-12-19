@@ -30,7 +30,7 @@ docker run --rm -it -p 69:69/udp -v $(pwd)/tftp-root:/data \
 
 ## What's in the image
 
-- Alpine `3.23` (axis, see `versions.json`).
+- Alpine `3.25` (axis, see `versions.json`).
 - `tftp-hpa` from the Alpine community repo.
 - Volume mount point at `/data`.
 - `EXPOSE 69/udp`.
@@ -39,7 +39,7 @@ docker run --rm -it -p 69:69/udp -v $(pwd)/tftp-root:/data \
 
 | Axis    | Values   | Default |
 |---------|----------|---------|
-| Alpine  | 3.23     | 3.23    |
+| Alpine  | 3.25     | 3.25    |
 | Arch    | amd64, arm64 | — |
 
 To add a newer Alpine version: edit `versions.json` and commit `feat(tftp-hpa): ...`.
@@ -50,10 +50,10 @@ To add a newer Alpine version: edit `versions.json` and commit `feat(tftp-hpa): 
 
 | Pattern | Example |
 |---------|---------|
-| `<semver>-alpine<ver>`        | `1.0.0-alpine3.23` |
-| `<major>.<minor>-alpine<ver>` | `1.0-alpine3.23`   |
-| `<major>-alpine<ver>`         | `1-alpine3.23`     |
-| `alpine<ver>` (rolling)       | `alpine3.23`       |
+| `<semver>-alpine<ver>`        | `1.0.0-alpine3.25` |
+| `<major>.<minor>-alpine<ver>` | `1.0-alpine3.25`   |
+| `<major>-alpine<ver>`         | `1-alpine3.25`     |
+| `alpine<ver>` (rolling)       | `alpine3.25`       |
 
 ### Rolling aliases
 
@@ -75,7 +75,7 @@ To add a newer Alpine version: edit `versions.json` and commit `feat(tftp-hpa): 
 
 | Arg              | Default  | Description                                  |
 |------------------|----------|----------------------------------------------|
-| `ALPINE_VERSION` | `3.23`   | Alpine base tag (`alpine:${ALPINE_VERSION}`) |
+| `ALPINE_VERSION` | `3.25`   | Alpine base tag (`alpine:${ALPINE_VERSION}`) |
 
 ## Build locally
 
@@ -83,7 +83,7 @@ To add a newer Alpine version: edit `versions.json` and commit `feat(tftp-hpa): 
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
   -f tftp-hpa/Dockerfile \
-  --build-arg ALPINE_VERSION=3.23 \
+  --build-arg ALPINE_VERSION=3.25 \
   -t tftp-hpa:test \
   tftp-hpa/
 ```

@@ -1,4 +1,4 @@
-ARG RUNNER_VERSION=2.336.0
+ARG RUNNER_VERSION=2.339.0
 FROM ghcr.io/actions/actions-runner:${RUNNER_VERSION}
 
 USER root
@@ -72,16 +72,31 @@ RUN install -m 0755 -d /etc/apt/keyrings && \
     ln -sf /usr/libexec/docker/cli-plugins/docker-compose /usr/local/bin/docker-compose && \
     rm -rf /var/lib/apt/lists/*
 
-# ── Node.js 22 ───────────────────────────────────────────────────────────────
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
-    apt-get install -y nodejs && \
+# ── Node.js ──────────────────────────────────────────────────────────────────
+# Same major as GitHub's ubuntu-latest, so workflows behave the same here.
+# renovate: datasource=node-version depName=node packageName=node versioning=node extractVersion=^v?(?<version>.+)$
+ARG NODE_VERSION=24.24.0
+RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_VERSION%%.*}.x" | bash - && \
+    apt-get install -y "nodejs=${NODE_VERSION}-1nodesource1" && \
     npm install -g yarn && \
     rm -rf /var/lib/apt/lists/*
 
 # ── yq ───────────────────────────────────────────────────────────────────────
 ARG TARGETARCH
-RUN curl -fsSL "https://github.com/mikefarah/yq/releases/latest/download/yq_linux_${TARGETARCH}" \
+# renovate: datasource=github-releases depName=yq packageName=mikefarah/yq versioning=semver-coerced extractVersion=^v(?<version>.+)$
+ARG YQ_VERSION=4.54.3
+# renovate: datasource=github-release-attachments depName=yq packageName=mikefarah/yq versioning=semver-coerced digestVersion=v4.54.3
+ARG YQ_AMD64_SHA256=129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973
+# renovate: datasource=github-release-attachments depName=yq packageName=mikefarah/yq versioning=semver-coerced digestVersion=v4.54.3
+ARG YQ_ARM64_SHA256=89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67
+RUN case "${TARGETARCH}" in \
+      amd64) YQ_SHA256="${YQ_AMD64_SHA256}" ;; \
+      arm64) YQ_SHA256="${YQ_ARM64_SHA256}" ;; \
+      *) echo "unsupported arch: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac && \
+    curl -fsSL "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_${TARGETARCH}" \
       -o /usr/local/bin/yq && \
+    echo "${YQ_SHA256}  /usr/local/bin/yq" | sha256sum -c - && \
     chmod +x /usr/local/bin/yq
 
 ARG RUNNER_VERSION
