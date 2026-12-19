@@ -1,3 +1,10 @@
+# [tftp-hpa-v1.1.0](https://github.com/cedricfarinazzo/docker-images/compare/tftp-hpa-v1.0.2...tftp-hpa-v1.1.0) (2026-12-19)
+
+
+### Features
+
+* **tftp-hpa:** update Alpine to 3.25 ([36bfac1](https://github.com/cedricfarinazzo/docker-images/commit/36bfac178e8997a1eebeb8b01a310903a13637e7))
+
 # [tftp-hpa-v1.0.2](https://github.com/cedricfarinazzo/docker-images/compare/tftp-hpa-v1.0.1...tftp-hpa-v1.0.2) (2026-05-23)
 
 
