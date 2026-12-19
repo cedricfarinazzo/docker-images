@@ -23,6 +23,7 @@
     "tftp-hpa",
     "git-server",
     "rover",
-    "actions-runner"
+    "actions-runner",
+    "forgejo-runner"
   ]
 }
