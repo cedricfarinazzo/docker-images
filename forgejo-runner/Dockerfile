@@ -27,11 +27,13 @@ RUN apt-get update && \
       iproute2 \
       jq \
       libatomic1 \
+      libnss3-tools \
       libstdc++6 \
       openssh-client \
       openssl \
       procps \
       python3 \
+      time \
       unzip \
       wget \
       xz-utils \
