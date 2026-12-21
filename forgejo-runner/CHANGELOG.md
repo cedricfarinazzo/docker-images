@@ -1,3 +1,10 @@
+# [forgejo-runner-v1.1.0](https://github.com/cedricfarinazzo/docker-images/compare/forgejo-runner-v1.0.0...forgejo-runner-v1.1.0) (2026-12-21)
+
+
+### Features
+
+* **forgejo-runner:** add GNU time and certutil ([6699dde](https://github.com/cedricfarinazzo/docker-images/commit/6699dde9f3c959562ed8a0bb9623aaec40352d14))
+
 # forgejo-runner-v1.0.0 (2026-12-19)
 
 
