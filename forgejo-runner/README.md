@@ -18,9 +18,9 @@ docker pull ghcr.io/cedricfarinazzo/forgejo-runner:latest
 | Node.js | `26` (LTS) + `npm` / `npx`, from the official `node` image |
 | Python | `python3` from Debian, no `pip` |
 | Git | `git`, `git-lfs`, `openssh-client` |
-| Network and crypto | `curl`, `wget`, `ca-certificates`, `openssl`, `gnupg`, `iproute2` |
+| Network and crypto | `curl`, `wget`, `ca-certificates`, `openssl`, `gnupg`, `iproute2`, `certutil` (`libnss3-tools`) |
 | Archives | `tar`, `gzip`, `xz`, `zstd`, `zip`, `unzip`, `cpio` |
-| Base tools | `bash`, GNU `coreutils`, `findutils`, `grep`, `sed`, `gawk`, `diffutils`, `util-linux`, `procps`, `file`, `jq`, `debconf` |
+| Base tools | `bash`, GNU `coreutils`, `findutils`, `grep`, `sed`, `gawk`, `diffutils`, `util-linux`, `procps`, `file`, `jq`, `debconf`, GNU `time` |
 
 Left out on purpose: Docker CLI, compilers (`build-essential` adds about 280 MB), `sudo`.
 
