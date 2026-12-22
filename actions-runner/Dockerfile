@@ -84,11 +84,11 @@ RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_VERSION%%.*}.x" | bash -
 # ── yq ───────────────────────────────────────────────────────────────────────
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=yq packageName=mikefarah/yq versioning=semver-coerced extractVersion=^v(?<version>.+)$
-ARG YQ_VERSION=4.54.3
-# renovate: datasource=github-release-attachments depName=yq packageName=mikefarah/yq versioning=semver-coerced digestVersion=v4.54.3
-ARG YQ_AMD64_SHA256=129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973
-# renovate: datasource=github-release-attachments depName=yq packageName=mikefarah/yq versioning=semver-coerced digestVersion=v4.54.3
-ARG YQ_ARM64_SHA256=89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67
+ARG YQ_VERSION=4.55.1
+# renovate: datasource=github-release-attachments depName=yq packageName=mikefarah/yq versioning=semver-coerced digestVersion=v4.55.1
+ARG YQ_AMD64_SHA256=6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9
+# renovate: datasource=github-release-attachments depName=yq packageName=mikefarah/yq versioning=semver-coerced digestVersion=v4.55.1
+ARG YQ_ARM64_SHA256=69d0349df0e6b6bcedc7261d4672c09169505fbbbce277e4a20dcec8ee7580e9
 RUN case "${TARGETARCH}" in \
       amd64) YQ_SHA256="${YQ_AMD64_SHA256}" ;; \
       arm64) YQ_SHA256="${YQ_ARM64_SHA256}" ;; \
