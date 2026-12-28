@@ -1,4 +1,4 @@
-ARG RUNNER_VERSION=2.339.0
+ARG RUNNER_VERSION=2.339.1
 FROM ghcr.io/actions/actions-runner:${RUNNER_VERSION}
 
 USER root
