@@ -1,3 +1,10 @@
+# [actions-runner-v2.0.1](https://github.com/cedricfarinazzo/docker-images/compare/actions-runner-v2.0.0...actions-runner-v2.0.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **actions-runner:** update actions-runner to v2.339.1 ([#42](https://github.com/cedricfarinazzo/docker-images/issues/42)) ([4ab9360](https://github.com/cedricfarinazzo/docker-images/commit/4ab93609e5ec40f7b193fed30f803ce9746bad26))
+
 # [actions-runner-v2.0.0](https://github.com/cedricfarinazzo/docker-images/compare/actions-runner-v1.2.0...actions-runner-v2.0.0) (2026-12-19)
 
 
