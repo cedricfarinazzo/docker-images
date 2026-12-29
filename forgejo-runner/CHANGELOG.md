@@ -1,3 +1,10 @@
+# [forgejo-runner-v1.1.1](https://github.com/cedricfarinazzo/docker-images/compare/forgejo-runner-v1.1.0...forgejo-runner-v1.1.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **forgejo-runner:** update node to v26.15.1 ([#43](https://github.com/cedricfarinazzo/docker-images/issues/43)) ([d28df7f](https://github.com/cedricfarinazzo/docker-images/commit/d28df7ff70924fa7e0e1a3d7dbd1632aeb48c120))
+
 # [forgejo-runner-v1.1.0](https://github.com/cedricfarinazzo/docker-images/compare/forgejo-runner-v1.0.0...forgejo-runner-v1.1.0) (2026-12-21)
 
 
